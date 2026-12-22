@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Upload &amp; Sync — SyncFlow</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="mobile-topbar">
+      <span class="brand-name">SyncFlow</span>
+      <button
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        Menu
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <span class="brand-name">SyncFlow</span>
+            <span class="brand-sub">One-Way Data Pipeline</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-links">
+            <li><a href="/" data-nav="overview">Overview</a></li>
+            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
+            <li><a href="/records" data-nav="records">Synced Records</a></li>
+            <li><a href="/history" data-nav="history">Sync History</a></li>
+            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
+            <li><a href="/about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <div>Destination: SQLite (Local)</div>
+          <div>Source → Destination Only</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Upload &amp; Sync</h1>
+            <p class="page-subtitle">
+              Upload a customer CSV file and run one-way synchronization into the destination database.
+            </p>
+          </div>
+          <div class="header-status">
+            <span class="mode-pill" id="mode-badge-text">LOCAL MODE</span>
+            <span class="health-pill">
+              <span class="health-dot" id="health-status-dot" aria-hidden="true"></span>
+              <span id="health-status-text">Checking API...</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="upload-alert" class="alert hidden" role="alert"></div>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">1. Select Source CSV</h2>
+          </div>
+
+          <div
+            id="dropzone"
+            class="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop a CSV file here or press Enter to browse"
+          >
+            <p><strong>Drag and drop a .csv file here</strong></p>
+            <p>or choose a file from your computer (max 5 MB in local mode)</p>
+            <label for="csv-file-input" class="btn btn-secondary btn-sm" style="margin-top: 8px">
+              Choose CSV File
+            </label>
+            <input
+              id="csv-file-input"
+              type="file"
+              accept=".csv,text/csv"
+              class="hidden"
+            />
+          </div>
+
+          <div id="selected-file-box" class="file-meta hidden">
+            <div>
+              <strong id="selected-file-name"></strong>
+              <span id="selected-file-size" style="color: var(--text-secondary); margin-left: 8px"></span>
+            </div>
+            <button id="upload-btn" type="button" class="btn btn-primary">Upload CSV</button>
+          </div>
+        </section>
+
+        <section id="ready-to-sync-card" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">2. Review Upload &amp; Start Sync</h2>
+          </div>
+          <div class="file-meta" style="margin-top: 0">
+            <div>
+              <div><strong>File:</strong> <span id="uploaded-file-name"></span></div>
+              <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px">
+                Upload ID: <span class="mono" id="uploaded-id"></span> · Size:
+                <span id="uploaded-size"></span>
+              </div>
+            </div>
+            <button id="start-sync-btn" type="button" class="btn btn-success">Start Sync</button>
+          </div>
+        </section>
+
+        <section id="sync-result-card" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">3. Sync Result</h2>
+            <span id="result-status-badge"></span>
+          </div>
+          <p id="result-summary-text" style="margin-top: 0; color: var(--text-secondary)"></p>
+          <div class="stats-grid" style="margin-bottom: 16px">
+            <div class="stat-card">
+              <div class="stat-label">Total Rows</div>
+              <div class="stat-value" id="res-total">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Inserted</div>
+              <div class="stat-value" id="res-inserted">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Updated</div>
+              <div class="stat-value" id="res-updated">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Unchanged</div>
+              <div class="stat-value" id="res-unchanged">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Stale</div>
+              <div class="stat-value" id="res-stale">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Invalid / Failed</div>
+              <div class="stat-value" id="res-invalid">0</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <a id="view-job-link" href="/history" class="btn btn-primary">View Job Details</a>
+            <a href="/records" class="btn btn-secondary">Browse Synced Records</a>
+            <a id="view-errors-link" href="/errors" class="btn btn-secondary hidden">View Error Report</a>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Expected CSV Schema</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 8px">
+            Include a header row with these columns (UTF-8 encoding, optional BOM supported):
+          </p>
+          <div class="schema-list">
+            <div class="schema-item">
+              <strong>customer_id</strong>
+              <span>Required · Unique business key</span>
+            </div>
+            <div class="schema-item">
+              <strong>name</strong>
+              <span>Required · Non-empty customer name</span>
+            </div>
+            <div class="schema-item">
+              <strong>email</strong>
+              <span>Required · Valid email address</span>
+            </div>
+            <div class="schema-item">
+              <strong>phone</strong>
+              <span>Optional · Contact number</span>
+            </div>
+            <div class="schema-item">
+              <strong>city</strong>
+              <span>Required · Non-empty city</span>
+            </div>
+            <div class="schema-item">
+              <strong>updated_at</strong>
+              <span>Required · ISO-8601 UTC timestamp</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/js/upload.js"></script>
+  </body>
+</html>

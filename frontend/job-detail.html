@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Job Details — SyncFlow</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="mobile-topbar">
+      <span class="brand-name">SyncFlow</span>
+      <button
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        Menu
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <span class="brand-name">SyncFlow</span>
+            <span class="brand-sub">One-Way Data Pipeline</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-links">
+            <li><a href="/" data-nav="overview">Overview</a></li>
+            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
+            <li><a href="/records" data-nav="records">Synced Records</a></li>
+            <li><a href="/history" data-nav="history">Sync History</a></li>
+            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
+            <li><a href="/about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <div>Destination: SQLite (Local)</div>
+          <div>Source → Destination Only</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Sync Job Detail</h1>
+            <p class="page-subtitle">
+              Execution metrics, timestamps, and row-by-row synchronization outcomes.
+            </p>
+          </div>
+          <div class="header-status">
+            <span class="mode-pill" id="mode-badge-text">LOCAL MODE</span>
+            <span class="health-pill">
+              <span class="health-dot" id="health-status-dot" aria-hidden="true"></span>
+              <span id="health-status-text">Checking API...</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="job-alert" class="alert hidden" role="alert"></div>
+
+        <section id="job-summary-card" class="card hidden">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="job-filename">Loading...</h2>
+              <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px">
+                Job ID: <span class="mono" id="job-id-text"></span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span id="job-status-badge"></span>
+              <a href="/history" class="btn btn-secondary btn-sm">Back to History</a>
+            </div>
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+              gap: 12px;
+              margin-bottom: 18px;
+              font-size: 0.9rem;
+            "
+          >
+            <div><strong>Started:</strong> <span id="job-started">—</span></div>
+            <div><strong>Completed:</strong> <span id="job-completed">—</span></div>
+            <div><strong>Duration:</strong> <span id="job-duration">—</span></div>
+          </div>
+
+          <div id="job-error-banner" class="alert alert-error hidden"></div>
+
+          <div class="stats-grid" style="margin-bottom: 0">
+            <div class="stat-card">
+              <div class="stat-label">Total Rows</div>
+              <div class="stat-value" id="job-total">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Inserted</div>
+              <div class="stat-value" id="job-inserted">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Updated</div>
+              <div class="stat-value" id="job-updated">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Unchanged</div>
+              <div class="stat-value" id="job-unchanged">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Stale</div>
+              <div class="stat-value" id="job-stale">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Invalid / Failed</div>
+              <div class="stat-value" id="job-errors">0</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="job-rows-card" class="card hidden">
+          <div class="card-header">
+            <h2 class="card-title">Row-Level Outcomes</h2>
+            <select id="outcome-filter" class="select" aria-label="Filter row outcomes">
+              <option value="">All Outcomes</option>
+              <option value="inserted">Inserted</option>
+              <option value="updated">Updated</option>
+              <option value="unchanged">Unchanged</option>
+              <option value="stale">Stale</option>
+              <option value="invalid">Invalid</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+
+          <div id="rows-empty" class="empty-state hidden">
+            <h3>No row outcomes match this filter</h3>
+            <p>Try choosing "All Outcomes" or inspect another sync job.</p>
+          </div>
+
+          <div id="rows-table-wrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Row #</th>
+                  <th>Customer ID</th>
+                  <th>Outcome</th>
+                  <th>Reason / Details</th>
+                  <th>Row Preview</th>
+                </tr>
+              </thead>
+              <tbody id="rows-body"></tbody>
+            </table>
+
+            <div class="pagination">
+              <div id="rows-page-info"></div>
+              <div class="pagination-controls">
+                <button id="rows-prev-btn" type="button" class="btn btn-secondary btn-sm">
+                  Previous
+                </button>
+                <button id="rows-next-btn" type="button" class="btn btn-secondary btn-sm">
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/js/job-detail.js"></script>
+  </body>
+</html>

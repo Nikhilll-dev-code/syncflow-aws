@@ -1,0 +1,10 @@
+customer_id,name,email,phone,city,updated_at
+C101,Rahul Updated,rahul@example.com,9876543210,Hyderabad,2026-12-20T16:00:00Z
+C102,Priya Stale,priya@example.com,9876543211,Madurai,2026-12-20T09:00:00Z
+C103,Arjun,arjun@example.com,9876543212,Mumbai,2026-12-20T12:00:00Z
+C201,Ananya Old,ananya@example.com,9111111111,Kochi,2026-12-20T08:00:00Z
+C201,Ananya Latest,ananya@example.com,9111111111,Kochi,2026-12-20T16:00:00Z
+C202,Vikram,vikram@example.com,9222222222,Surat,2026-12-20T16:10:00Z
+C203,Neha,neha@example.com,,Jaipur,2026-12-20T16:20:00Z
+C204,Bad Email User,invalid-email,9333333333,Lucknow,2026-12-20T16:30:00Z
+,Missing ID User,missingid@example.com,9444444444,Nagpur,2026-12-20T16:40:00Z

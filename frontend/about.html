@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About — SyncFlow</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="mobile-topbar">
+      <span class="brand-name">SyncFlow</span>
+      <button
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        Menu
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <span class="brand-name">SyncFlow</span>
+            <span class="brand-sub">One-Way Data Pipeline</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-links">
+            <li><a href="/" data-nav="overview">Overview</a></li>
+            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
+            <li><a href="/records" data-nav="records">Synced Records</a></li>
+            <li><a href="/history" data-nav="history">Sync History</a></li>
+            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
+            <li><a href="/about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <div>Destination: SQLite (Local)</div>
+          <div>Source → Destination Only</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">About SyncFlow</h1>
+            <p class="page-subtitle">
+              Architecture overview, synchronization guarantees, and planned cloud scaling path.
+            </p>
+          </div>
+          <div class="header-status">
+            <span class="mode-pill" id="mode-badge-text">LOCAL MODE</span>
+            <span class="health-pill">
+              <span class="health-dot" id="health-status-dot" aria-hidden="true"></span>
+              <span id="health-status-text">Checking API...</span>
+            </span>
+          </div>
+        </div>
+
+        <section class="card">
+          <h2 class="card-title">How One-Way Synchronization Works</h2>
+          <p style="color: var(--text-secondary)">
+            SyncFlow implements a <strong>one-way (source → destination)</strong> customer data
+            pipeline. Uploaded CSV files act as the authoritative source of truth. Destination
+            records are read-only and never synced back to source files.
+          </p>
+          <ul style="color: var(--text-secondary); padding-left: 20px">
+            <li><strong>Idempotent Upserts:</strong> Records are keyed by <code>customer_id</code>.</li>
+            <li><strong>Freshness Protection:</strong> Incoming records older than destination timestamps are marked <em>stale</em> and never overwrite newer data.</li>
+            <li><strong>Conflict Detection:</strong> Matching timestamps with differing field values are flagged as <em>invalid</em> rather than silently overwriting data.</li>
+            <li><strong>Fault Isolation:</strong> Invalid rows are logged individually while valid rows in the same file proceed safely.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Current Mode &amp; Adapter Architecture</h2>
+          <p style="color: var(--text-secondary)">
+            The application is currently running in <strong>LOCAL MODE</strong> with no AWS
+            connections or cloud credentials. All business rules live inside a storage-agnostic
+            service layer backed by clean adapter boundaries:
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Boundary</th>
+                  <th>Current Local Adapter</th>
+                  <th>Future AWS Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Source File Storage</td>
+                  <td>Local filesystem (<code>instance/uploads/</code>)</td>
+                  <td>Amazon S3</td>
+                </tr>
+                <tr>
+                  <td>Destination Repository</td>
+                  <td>SQLite (<code>instance/syncflow.db</code>)</td>
+                  <td>Amazon DynamoDB</td>
+                </tr>
+                <tr>
+                  <td>Job Dispatch &amp; Worker</td>
+                  <td>Flask inline local dispatcher</td>
+                  <td>S3 Event → SQS → AWS Lambda</td>
+                </tr>
+                <tr>
+                  <td>Operational Logging</td>
+                  <td>Python rotating file logger (<code>logs/syncflow.log</code>)</td>
+                  <td>Amazon CloudWatch</td>
+                </tr>
+                <tr>
+                  <td>Notifications</td>
+                  <td>Local structured log notification</td>
+                  <td>Amazon SNS</td>
+                </tr>
+                <tr>
+                  <td>Hosting &amp; Access</td>
+                  <td>Localhost Flask server</td>
+                  <td>Amazon EC2 + IAM least-privilege roles</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/js/about.js"></script>
+  </body>
+</html>

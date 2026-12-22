@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Synced Records — SyncFlow</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="mobile-topbar">
+      <span class="brand-name">SyncFlow</span>
+      <button
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        Menu
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <span class="brand-name">SyncFlow</span>
+            <span class="brand-sub">One-Way Data Pipeline</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-links">
+            <li><a href="/" data-nav="overview">Overview</a></li>
+            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
+            <li><a href="/records" data-nav="records">Synced Records</a></li>
+            <li><a href="/history" data-nav="history">Sync History</a></li>
+            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
+            <li><a href="/about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <div>Destination: SQLite (Local)</div>
+          <div>Source → Destination Only</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Synced Records</h1>
+            <p class="page-subtitle">
+              Read-only view of destination customer records maintained by one-way synchronization.
+            </p>
+          </div>
+          <div class="header-status">
+            <span class="mode-pill" id="mode-badge-text">LOCAL MODE</span>
+            <span class="health-pill">
+              <span class="health-dot" id="health-status-dot" aria-hidden="true"></span>
+              <span id="health-status-text">Checking API...</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="records-alert" class="alert hidden" role="alert"></div>
+
+        <section class="card">
+          <form id="records-search-form" class="toolbar">
+            <label for="records-search-input" class="hidden">Search customer records</label>
+            <input
+              id="records-search-input"
+              class="input"
+              type="search"
+              placeholder="Search by customer ID, name, email, or city..."
+              maxlength="120"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            <button id="clear-search-btn" type="button" class="btn btn-secondary btn-sm hidden">
+              Clear
+            </button>
+          </form>
+
+          <div id="records-loading" class="empty-state">
+            <span class="spinner spinner-dark" aria-hidden="true"></span>
+            <p>Loading destination records...</p>
+          </div>
+
+          <div id="records-empty" class="empty-state hidden">
+            <h3 id="records-empty-title">No destination records yet</h3>
+            <p id="records-empty-body">Upload and sync a CSV file to populate customer records.</p>
+            <a href="/upload" class="btn btn-primary">Upload CSV</a>
+          </div>
+
+          <div id="records-table-wrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>City</th>
+                  <th>Source Updated</th>
+                  <th>Synced At</th>
+                </tr>
+              </thead>
+              <tbody id="records-body"></tbody>
+            </table>
+
+            <div class="pagination">
+              <div id="records-page-info"></div>
+              <div class="pagination-controls">
+                <button id="prev-page-btn" type="button" class="btn btn-secondary btn-sm">
+                  Previous
+                </button>
+                <button id="next-page-btn" type="button" class="btn btn-secondary btn-sm">
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/js/records.js"></script>
+  </body>
+</html>

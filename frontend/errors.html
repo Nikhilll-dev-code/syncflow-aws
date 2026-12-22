@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Error Reports — SyncFlow</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="mobile-topbar">
+      <span class="brand-name">SyncFlow</span>
+      <button
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        Menu
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <span class="brand-name">SyncFlow</span>
+            <span class="brand-sub">One-Way Data Pipeline</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-links">
+            <li><a href="/" data-nav="overview">Overview</a></li>
+            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
+            <li><a href="/records" data-nav="records">Synced Records</a></li>
+            <li><a href="/history" data-nav="history">Sync History</a></li>
+            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
+            <li><a href="/about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <div>Destination: SQLite (Local)</div>
+          <div>Source → Destination Only</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Error Reports</h1>
+            <p class="page-subtitle">
+              Row-level validation errors and storage failures captured during synchronization.
+            </p>
+          </div>
+          <div class="header-status">
+            <span class="mode-pill" id="mode-badge-text">LOCAL MODE</span>
+            <span class="health-pill">
+              <span class="health-dot" id="health-status-dot" aria-hidden="true"></span>
+              <span id="health-status-text">Checking API...</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="errors-alert" class="alert hidden" role="alert"></div>
+
+        <section class="card">
+          <form id="errors-filter-form" class="toolbar">
+            <label for="job-id-filter" class="hidden">Filter by Job ID</label>
+            <input
+              id="job-id-filter"
+              class="input"
+              type="text"
+              placeholder="Filter by Job ID (optional)..."
+              maxlength="100"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+            <button id="clear-job-filter" type="button" class="btn btn-secondary btn-sm hidden">
+              Show All Jobs
+            </button>
+          </form>
+
+          <div id="errors-loading" class="empty-state">
+            <span class="spinner spinner-dark" aria-hidden="true"></span>
+            <p>Loading error reports...</p>
+          </div>
+
+          <div id="errors-empty" class="empty-state hidden">
+            <h3>No row errors found</h3>
+            <p>All processed rows succeeded or no sync jobs with row errors have been recorded.</p>
+          </div>
+
+          <div id="errors-table-wrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source File</th>
+                  <th>Row #</th>
+                  <th>Customer ID</th>
+                  <th>Category</th>
+                  <th>Validation / Failure Reason</th>
+                  <th>Safe Row Preview</th>
+                </tr>
+              </thead>
+              <tbody id="errors-body"></tbody>
+            </table>
+
+            <div class="pagination">
+              <div id="errors-page-info"></div>
+              <div class="pagination-controls">
+                <button id="errors-prev-btn" type="button" class="btn btn-secondary btn-sm">
+                  Previous
+                </button>
+                <button id="errors-next-btn" type="button" class="btn btn-secondary btn-sm">
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/js/errors.js"></script>
+  </body>
+</html>

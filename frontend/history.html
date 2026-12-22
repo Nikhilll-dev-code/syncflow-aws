@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sync History — SyncFlow</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <header class="mobile-topbar">
+      <span class="brand-name">SyncFlow</span>
+      <button
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        Menu
+      </button>
+    </header>
+
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+        <div class="brand">
+          <div>
+            <span class="brand-name">SyncFlow</span>
+            <span class="brand-sub">One-Way Data Pipeline</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-links">
+            <li><a href="/" data-nav="overview">Overview</a></li>
+            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
+            <li><a href="/records" data-nav="records">Synced Records</a></li>
+            <li><a href="/history" data-nav="history">Sync History</a></li>
+            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
+            <li><a href="/about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <div>Destination: SQLite (Local)</div>
+          <div>Source → Destination Only</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Sync History</h1>
+            <p class="page-subtitle">
+              Audit log of every executed synchronization job and its row-level counts.
+            </p>
+          </div>
+          <div class="header-status">
+            <span class="mode-pill" id="mode-badge-text">LOCAL MODE</span>
+            <span class="health-pill">
+              <span class="health-dot" id="health-status-dot" aria-hidden="true"></span>
+              <span id="health-status-text">Checking API...</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="history-alert" class="alert hidden" role="alert"></div>
+
+        <section class="card">
+          <div class="toolbar">
+            <label for="status-filter" style="font-weight: 600; font-size: 0.9rem">
+              Filter by status:
+            </label>
+            <select id="status-filter" class="select">
+              <option value="">All Statuses</option>
+              <option value="completed">Completed</option>
+              <option value="completed_with_errors">Completed with Errors</option>
+              <option value="failed">Failed</option>
+              <option value="processing">Processing</option>
+              <option value="queued">Queued</option>
+            </select>
+          </div>
+
+          <div id="history-loading" class="empty-state">
+            <span class="spinner spinner-dark" aria-hidden="true"></span>
+            <p>Loading sync job history...</p>
+          </div>
+
+          <div id="history-empty" class="empty-state hidden">
+            <h3>No matching sync jobs found</h3>
+            <p>Run a CSV upload and sync to record job history.</p>
+            <a href="/upload" class="btn btn-primary">Upload CSV</a>
+          </div>
+
+          <div id="history-table-wrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Filename</th>
+                  <th>Status</th>
+                  <th>Started</th>
+                  <th>Completed</th>
+                  <th>Total</th>
+                  <th>Inserted</th>
+                  <th>Updated</th>
+                  <th>Unchanged</th>
+                  <th>Stale</th>
+                  <th>Invalid</th>
+                  <th>Failed</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="history-body"></tbody>
+            </table>
+
+            <div class="pagination">
+              <div id="history-page-info"></div>
+              <div class="pagination-controls">
+                <button id="history-prev-btn" type="button" class="btn btn-secondary btn-sm">
+                  Previous
+                </button>
+                <button id="history-next-btn" type="button" class="btn btn-secondary btn-sm">
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/js/history.js"></script>
+  </body>
+</html>

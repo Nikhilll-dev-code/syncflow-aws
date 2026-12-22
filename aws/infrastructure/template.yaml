@@ -1,0 +1,295 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  SyncFlow One-Way Data Synchronization Platform (S3 -> Lambda -> DynamoDB + SNS + CloudWatch + EC2 IAM).
+  Prepared infrastructure template; not deployed automatically.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: syncflow
+    Description: Resource naming prefix (lowercase alphanumeric and hyphens).
+  CodeS3Bucket:
+    Type: String
+    Description: Existing S3 bucket containing the packaged SyncFlow Lambda deployment ZIP.
+  CodeS3Key:
+    Type: String
+    Default: artifacts/syncflow-lambda.zip
+    Description: S3 object key of the packaged SyncFlow Lambda deployment ZIP.
+  NotificationEmail:
+    Type: String
+    Default: ""
+    Description: Optional email address to subscribe to the SyncFlow SNS notifications topic.
+  AwsLogLevel:
+    Type: String
+    Default: INFO
+    AllowedValues: [DEBUG, INFO, WARNING, ERROR]
+    Description: Python logging level for AWS Lambda and EC2 CloudWatch logs.
+
+Conditions:
+  HasNotificationEmail: !Not [!Equals [!Ref NotificationEmail, ""]]
+
+Resources:
+  CustomersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${ProjectName}-customers"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: customer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: customer_id
+          KeyType: HASH
+
+  JobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${ProjectName}-jobs"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: job_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: job_id
+          KeyType: HASH
+
+  UploadsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${ProjectName}-uploads"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: upload_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: upload_id
+          KeyType: HASH
+
+  RowResultsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${ProjectName}-row-results"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: job_id
+          AttributeType: S
+        - AttributeName: row_number
+          AttributeType: N
+      KeySchema:
+        - AttributeName: job_id
+          KeyType: HASH
+        - AttributeName: row_number
+          KeyType: RANGE
+
+  SyncNotificationsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${ProjectName}-notifications"
+
+  SyncNotificationEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasNotificationEmail
+    Properties:
+      TopicArn: !Ref SyncNotificationsTopic
+      Protocol: email
+      Endpoint: !Ref NotificationEmail
+
+  SyncDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${ProjectName}-dlq"
+      MessageRetentionPeriod: 1209600
+
+  SyncJobQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${ProjectName}-jobs-queue"
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt SyncDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  SyncLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-lambda-role-${AWS::Region}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: !Sub "${ProjectName}-lambda-access"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:HeadObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}/uploads/*"
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt CustomersTable.Arn
+                  - !GetAtt JobsTable.Arn
+                  - !GetAtt UploadsTable.Arn
+                  - !GetAtt RowResultsTable.Arn
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: !Ref SyncNotificationsTopic
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                Resource: !GetAtt SyncDeadLetterQueue.Arn
+
+  SyncLambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ProjectName}-processor"
+      RetentionInDays: 14
+
+  SyncProcessorFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: SyncLambdaLogGroup
+    Properties:
+      FunctionName: !Sub "${ProjectName}-processor"
+      Runtime: python3.11
+      Handler: aws/lambda/sync_handler.lambda_handler
+      Role: !GetAtt SyncLambdaRole.Arn
+      Timeout: 120
+      MemorySize: 256
+      DeadLetterConfig:
+        TargetArn: !GetAtt SyncDeadLetterQueue.Arn
+      Code:
+        S3Bucket: !Ref CodeS3Bucket
+        S3Key: !Ref CodeS3Key
+      Environment:
+        Variables:
+          SYNCFLOW_MODE: AWS
+          AWS_LOG_LEVEL: !Ref AwsLogLevel
+          S3_BUCKET_NAME: !Sub "${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}"
+          S3_UPLOAD_PREFIX: uploads/
+          DYNAMODB_CUSTOMERS_TABLE: !Ref CustomersTable
+          DYNAMODB_JOBS_TABLE: !Ref JobsTable
+          DYNAMODB_UPLOADS_TABLE: !Ref UploadsTable
+          DYNAMODB_ROW_RESULTS_TABLE: !Ref RowResultsTable
+          SNS_TOPIC_ARN: !Ref SyncNotificationsTopic
+
+  SyncLambdaS3Permission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt SyncProcessorFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: s3.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}"
+
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    DependsOn: SyncLambdaS3Permission
+    Properties:
+      BucketName: !Sub "${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+                  - Name: suffix
+                    Value: .csv
+            Function: !GetAtt SyncProcessorFunction.Arn
+
+  EC2AppRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-ec2-role-${AWS::Region}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: !Sub "${ProjectName}-ec2-app-access"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:HeadObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}/uploads/*"
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt CustomersTable.Arn
+                  - !GetAtt JobsTable.Arn
+                  - !GetAtt UploadsTable.Arn
+                  - !GetAtt RowResultsTable.Arn
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: !Ref SyncNotificationsTopic
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                Resource: !GetAtt SyncJobQueue.Arn
+
+  EC2InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub "${ProjectName}-ec2-profile-${AWS::Region}"
+      Roles:
+        - !Ref EC2AppRole
+
+Outputs:
+  UploadsBucketName:
+    Value: !Ref UploadsBucket
+  CustomersTableName:
+    Value: !Ref CustomersTable
+  JobsTableName:
+    Value: !Ref JobsTable
+  UploadsTableName:
+    Value: !Ref UploadsTable
+  RowResultsTableName:
+    Value: !Ref RowResultsTable
+  LambdaFunctionArn:
+    Value: !GetAtt SyncProcessorFunction.Arn
+  SNSTopicArn:
+    Value: !Ref SyncNotificationsTopic
+  SQSQueueUrl:
+    Value: !Ref SyncJobQueue
+  SQSDLQUrl:
+    Value: !Ref SyncDeadLetterQueue
+  EC2InstanceProfileName:
+    Value: !Ref EC2InstanceProfile

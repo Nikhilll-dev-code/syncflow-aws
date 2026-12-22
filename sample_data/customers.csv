@@ -1,0 +1,6 @@
+customer_id,name,email,phone,city,updated_at
+C101,Rahul,rahul@example.com,9876543210,Hyderabad,2026-12-20T10:00:00Z
+C102,Priya,priya@example.com,9876543211,Chennai,2026-12-20T11:00:00Z
+C103,Arjun,arjun@example.com,9876543212,Mumbai,2026-12-20T12:00:00Z
+C104,Meera,meera@example.com,,Pune,2026-12-20T13:00:00Z
+C105,Kiran,kiran@example.com,9876543214,Bengaluru,2026-12-20T14:00:00Z
