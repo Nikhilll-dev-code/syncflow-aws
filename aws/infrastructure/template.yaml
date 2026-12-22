@@ -1,13 +1,30 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
-  SyncFlow One-Way Data Synchronization Platform (S3 -> Lambda -> DynamoDB + SNS + CloudWatch + EC2 IAM).
-  Prepared infrastructure template; not deployed automatically.
+  SyncFlow One-Way Data Synchronization Platform.
+  Default pipeline: EC2 (app_aws.py) -> S3 -> Lambda (sync_handler) -> DynamoDB + SNS + CloudWatch.
+  Optional SQS buffering can be enabled via EnableSQSBuffer=true.
 
 Parameters:
   ProjectName:
     Type: String
     Default: syncflow
-    Description: Resource naming prefix (lowercase alphanumeric and hyphens).
+    Description: Resource naming prefix for S3, Lambda, SNS, SQS, and IAM roles.
+  CustomersTableName:
+    Type: String
+    Default: SyncFlowCustomers
+    Description: DynamoDB table name for synchronized customer records.
+  JobsTableName:
+    Type: String
+    Default: SyncFlowJobs
+    Description: DynamoDB table name for sync job metadata and counters.
+  UploadsTableName:
+    Type: String
+    Default: SyncFlowUploads
+    Description: DynamoDB table name for upload tracking metadata.
+  RowResultsTableName:
+    Type: String
+    Default: SyncFlowRowResults
+    Description: DynamoDB table name for per-row sync outcomes and error details.
   CodeS3Bucket:
     Type: String
     Description: Existing S3 bucket containing the packaged SyncFlow Lambda deployment ZIP.
@@ -24,15 +41,24 @@ Parameters:
     Default: INFO
     AllowedValues: [DEBUG, INFO, WARNING, ERROR]
     Description: Python logging level for AWS Lambda and EC2 CloudWatch logs.
+  EnableSQSBuffer:
+    Type: String
+    Default: "false"
+    AllowedValues: ["false", "true"]
+    Description: >
+      Default 'false' triggers Lambda directly from S3 ObjectCreated events.
+      Set 'true' to provision SyncJobQueue and trigger Lambda via SQS instead.
 
 Conditions:
   HasNotificationEmail: !Not [!Equals [!Ref NotificationEmail, ""]]
+  UseDirectS3Trigger: !Equals [!Ref EnableSQSBuffer, "false"]
+  UseSQSBuffer: !Equals [!Ref EnableSQSBuffer, "true"]
 
 Resources:
   CustomersTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "${ProjectName}-customers"
+      TableName: !Ref CustomersTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: customer_id
@@ -44,7 +70,7 @@ Resources:
   JobsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "${ProjectName}-jobs"
+      TableName: !Ref JobsTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: job_id
@@ -56,7 +82,7 @@ Resources:
   UploadsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "${ProjectName}-uploads"
+      TableName: !Ref UploadsTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: upload_id
@@ -68,7 +94,7 @@ Resources:
   RowResultsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "${ProjectName}-row-results"
+      TableName: !Ref RowResultsTableName
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: job_id
@@ -102,6 +128,7 @@ Resources:
 
   SyncJobQueue:
     Type: AWS::SQS::Queue
+    Condition: UseSQSBuffer
     Properties:
       QueueName: !Sub "${ProjectName}-jobs-queue"
       VisibilityTimeout: 180
@@ -130,7 +157,6 @@ Resources:
               - Effect: Allow
                 Action:
                   - s3:GetObject
-                  - s3:HeadObject
                 Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}/uploads/*"
               - Effect: Allow
                 Action:
@@ -153,6 +179,15 @@ Resources:
                 Action:
                   - sqs:SendMessage
                 Resource: !GetAtt SyncDeadLetterQueue.Arn
+              - !If
+                - UseSQSBuffer
+                - Effect: Allow
+                  Action:
+                    - sqs:ReceiveMessage
+                    - sqs:DeleteMessage
+                    - sqs:GetQueueAttributes
+                  Resource: !GetAtt SyncJobQueue.Arn
+                - !Ref "AWS::NoValue"
 
   SyncLambdaLogGroup:
     Type: AWS::Logs::LogGroup
@@ -166,7 +201,7 @@ Resources:
     Properties:
       FunctionName: !Sub "${ProjectName}-processor"
       Runtime: python3.11
-      Handler: aws/lambda/sync_handler.lambda_handler
+      Handler: aws.lambda.sync_handler.lambda_handler
       Role: !GetAtt SyncLambdaRole.Arn
       Timeout: 120
       MemorySize: 256
@@ -186,6 +221,16 @@ Resources:
           DYNAMODB_UPLOADS_TABLE: !Ref UploadsTable
           DYNAMODB_ROW_RESULTS_TABLE: !Ref RowResultsTable
           SNS_TOPIC_ARN: !Ref SyncNotificationsTopic
+
+  SyncLambdaSQSEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Condition: UseSQSBuffer
+    Properties:
+      EventSourceArn: !GetAtt SyncJobQueue.Arn
+      FunctionName: !Ref SyncProcessorFunction
+      BatchSize: 5
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
 
   SyncLambdaS3Permission:
     Type: AWS::Lambda::Permission
@@ -210,17 +255,19 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
-      NotificationConfiguration:
-        LambdaConfigurations:
-          - Event: s3:ObjectCreated:*
-            Filter:
-              S3Key:
-                Rules:
-                  - Name: prefix
-                    Value: uploads/
-                  - Name: suffix
-                    Value: .csv
-            Function: !GetAtt SyncProcessorFunction.Arn
+      NotificationConfiguration: !If
+        - UseDirectS3Trigger
+        - LambdaConfigurations:
+            - Event: s3:ObjectCreated:*
+              Filter:
+                S3Key:
+                  Rules:
+                    - Name: prefix
+                      Value: uploads/
+                    - Name: suffix
+                      Value: .csv
+              Function: !GetAtt SyncProcessorFunction.Arn
+        - !Ref "AWS::NoValue"
 
   EC2AppRole:
     Type: AWS::IAM::Role
@@ -242,7 +289,6 @@ Resources:
                 Action:
                   - s3:PutObject
                   - s3:GetObject
-                  - s3:HeadObject
                 Resource: !Sub "arn:${AWS::Partition}:s3:::${ProjectName}-uploads-${AWS::AccountId}-${AWS::Region}/uploads/*"
               - Effect: Allow
                 Action:
@@ -260,10 +306,13 @@ Resources:
                 Action:
                   - sns:Publish
                 Resource: !Ref SyncNotificationsTopic
-              - Effect: Allow
-                Action:
-                  - sqs:SendMessage
-                Resource: !GetAtt SyncJobQueue.Arn
+              - !If
+                - UseSQSBuffer
+                - Effect: Allow
+                  Action:
+                    - sqs:SendMessage
+                  Resource: !GetAtt SyncJobQueue.Arn
+                - !Ref "AWS::NoValue"
 
   EC2InstanceProfile:
     Type: AWS::IAM::InstanceProfile
@@ -288,6 +337,7 @@ Outputs:
   SNSTopicArn:
     Value: !Ref SyncNotificationsTopic
   SQSQueueUrl:
+    Condition: UseSQSBuffer
     Value: !Ref SyncJobQueue
   SQSDLQUrl:
     Value: !Ref SyncDeadLetterQueue

@@ -568,7 +568,16 @@ def test_aws_dashboard_summary_and_cloudformation_template():
 
     template_path = Path(__file__).resolve().parent.parent / "aws" / "infrastructure" / "template.yaml"
     template_text = template_path.read_text(encoding="utf-8")
-    for required_resource in [
+    for required_fragment in [
+        "Default: SyncFlowCustomers",
+        "Default: SyncFlowJobs",
+        "Default: SyncFlowUploads",
+        "Default: SyncFlowRowResults",
+        "EnableSQSBuffer:",
+        "UseDirectS3Trigger:",
+        "UseSQSBuffer:",
+        "Handler: aws.lambda.sync_handler.lambda_handler",
+        "SyncLambdaSQSEventSource:",
         "CustomersTable:",
         "JobsTable:",
         "SyncNotificationsTopic:",
@@ -576,11 +585,46 @@ def test_aws_dashboard_summary_and_cloudformation_template():
         "SyncProcessorFunction:",
         "SyncLambdaS3Permission:",
         "UploadsBucket:",
+        "DependsOn: SyncLambdaS3Permission",
         "EC2AppRole:",
         "EC2InstanceProfile:",
     ]:
-        assert required_resource in template_text
-    # Ensure no circular !Ref UploadsBucket / !GetAtt UploadsBucket.Arn inside Lambda or IAM
+        assert required_fragment in template_text
+    # Ensure no invalid s3:HeadObject IAM action and no circular UploadsBucket refs
+    assert "s3:HeadObject" not in template_text
     assert "!Ref UploadsBucket" not in template_text.split("UploadsBucket:")[0]
     assert "UploadsBucket.Arn" not in template_text.split("UploadsBucket:")[0]
+
+
+def test_config_canonical_dynamodb_defaults_and_lambda_package_imports():
+    import importlib
+    import subprocess
+    import sys
+
+    from backend.adapters.s3_storage import _sanitize_filename
+    from backend.config import AppConfig
+
+    cfg = AppConfig.from_env({"S3_BUCKET_NAME": "test-bucket"}, default_mode="AWS")
+    cfg.validate_aws_config(require_sqs=False)
+    assert cfg.dynamodb_customers_table == "SyncFlowCustomers"
+    assert cfg.dynamodb_jobs_table == "SyncFlowJobs"
+    assert cfg.dynamodb_uploads_table == "SyncFlowUploads"
+    assert cfg.dynamodb_row_results_table == "SyncFlowRowResults"
+    assert cfg.host == "127.0.0.1"
+
+    assert _sanitize_filename("../../my customer list!.csv") == "my_customer_list_.csv"
+
+    # Verify exact CloudFormation Handler dotted path imports cleanly
+    mod = importlib.import_module("aws.lambda.sync_handler")
+    assert callable(mod.lambda_handler)
+
+    # Verify aws.lambda.sync_handler loads even when werkzeug & dotenv are absent (bare Lambda runtime)
+    probe = (
+        "import sys, importlib; "
+        "sys.modules['dotenv'] = None; sys.modules['werkzeug'] = None; sys.modules['werkzeug.utils'] = None; "
+        "m = importlib.import_module('aws.lambda.sync_handler'); "
+        "assert callable(m.lambda_handler)"
+    )
+    res = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
 

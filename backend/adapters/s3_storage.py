@@ -1,8 +1,9 @@
-"""Amazon S3 implementation of FileStorage."""
+"""Amazon S3 implementation of FileStorage (uses stdlib + boto3 only for Lambda compatibility)."""
 
 from __future__ import annotations
 
 import io
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,9 +11,16 @@ from typing import BinaryIO, TextIO
 
 import boto3
 from botocore.exceptions import ClientError
-from werkzeug.utils import secure_filename
 
 from backend.adapters.interfaces import StoredFile
+
+_UNSAFE_CHARS_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _sanitize_filename(filename: str) -> str:
+    base = Path(filename or "").name.strip()
+    cleaned = _UNSAFE_CHARS_RE.sub("_", base).strip("._")
+    return cleaned or "upload.csv"
 
 
 class S3FileStorage:
@@ -46,7 +54,7 @@ class S3FileStorage:
         object_key: str | None = None,
         metadata: dict[str, str] | None = None,
     ) -> StoredFile:
-        safe_original = secure_filename(original_filename) or "upload.csv"
+        safe_original = _sanitize_filename(original_filename)
         ext = Path(safe_original).suffix.lower() or ".csv"
         target_key = object_key or self.build_dated_key(uuid.uuid4().hex, ext=ext)
 

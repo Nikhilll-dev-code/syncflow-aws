@@ -1,77 +1,30 @@
 # SyncFlow AWS Deployment Guide
 
-This guide covers deploying SyncFlow (`app_aws.py` + `aws/lambda/sync_handler.py`) to AWS using the prepared [aws/infrastructure/template.yaml](file:///c:/Users/Srinivas/Desktop/1-way/aws/infrastructure/template.yaml) CloudFormation template or manual AWS Console setup.
+This guide covers deploying SyncFlow (`app_aws.py` + `aws.lambda.sync_handler`) using [aws/infrastructure/template.yaml](file:///c:/Users/Srinivas/Desktop/1-way/aws/infrastructure/template.yaml) or manual AWS Console provisioning.
 
 > **Status:** Prepared and verified locally with mocked `boto3` tests only — no AWS resources have been provisioned yet.
 
 ---
 
-## 1. Architecture Summary
+## 1. Default Architecture (`S3 -> Lambda`) vs. Optional SQS
 
-```text
-Browser -> EC2 (app_aws.py + Gunicorn)
-             ├── Create queued job in DynamoDB (SyncFlowJobs)
-             └── Upload CSV to S3 (uploads/YYYY/MM/DD/<job_id>.csv)
-                   └── S3 ObjectCreated Event -> AWS Lambda (sync_handler.py)
-                                                   ├── SyncEngine + Validator
-                                                   ├── Conditional upserts -> DynamoDB
-                                                   ├── Logs -> CloudWatch Logs
-                                                   └── Summary -> Amazon SNS
-```
+- **Default (`EnableSQSBuffer=false`):**  
+  `Browser -> EC2 (Nginx -> Gunicorn 127.0.0.1:5000 -> app_aws.py) -> S3 (uploads/YYYY/MM/DD/<job_id>.csv) -> S3 ObjectCreated Event -> AWS Lambda (aws.lambda.sync_handler.lambda_handler) -> DynamoDB + CloudWatch + SNS`
+- **Optional SQS Buffer (`EnableSQSBuffer=true`):**  
+  Provisions `SyncJobQueue` (`SQS`) and wires `SyncLambdaSQSEventSource` (`batchItemFailures` enabled) instead of the direct S3-to-Lambda trigger, avoiding double-triggering. To enable it on EC2, set `SQS_QUEUE_URL` in `.env` to the `SQSQueueUrl` stack output.
 
 ---
 
 ## 2. Step-by-Step Deployment Checklist
 
-1. **Create the S3 Bucket:**
-   - Enable default SSE-S3 encryption and block all public access.
-   - Uploads are written under `uploads/YYYY/MM/DD/<job_id>.csv`.
-2. **Create DynamoDB Tables (On-Demand `PAY_PER_REQUEST`):**
-   - `SyncFlowCustomers` — Partition Key: `customer_id` (`S`)
-   - `SyncFlowJobs` — Partition Key: `job_id` (`S`)
-   - `SyncFlowUploads` — Partition Key: `upload_id` (`S`)
-   - `SyncFlowRowResults` — Partition Key: `job_id` (`S`), Sort Key: `row_number` (`N`)
-3. **Create the SNS Topic and Confirm Email Subscription:**
-   - Create an SNS Standard topic (e.g. `syncflow-notifications`).
-   - Add an **Email** subscription with your operator email address.
-   - **Important:** Open the AWS confirmation email and click **Confirm subscription** before testing notifications (subscriptions remain `PendingConfirmation` until clicked).
-4. **Package & Create the AWS Lambda Function:**
-   - Package `aws/` and `backend/` (plus `python-dotenv` if needed; `boto3` is built into the Python 3.11 Lambda runtime) into a ZIP archive.
-   - Runtime: **Python 3.11**, Handler: `aws/lambda/sync_handler.lambda_handler`, Timeout: `120s`, Memory: `256 MB`.
-   - Set environment variables: `SYNCFLOW_MODE=AWS`, `AWS_LOG_LEVEL=INFO`, `S3_BUCKET_NAME`, `S3_UPLOAD_PREFIX=uploads/`, `DYNAMODB_CUSTOMERS_TABLE`, `DYNAMODB_JOBS_TABLE`, `DYNAMODB_UPLOADS_TABLE`, `DYNAMODB_ROW_RESULTS_TABLE`, `SNS_TOPIC_ARN`.
-   - Attach an SQS Dead-Letter Queue (`SyncDeadLetterQueue`) for failed event inspection.
-5. **Configure the S3 Event Trigger:**
-   - On the S3 bucket → **Properties → Event notifications**, create an `s3:ObjectCreated:*` trigger with prefix `uploads/` and suffix `.csv` pointing to the Lambda function.
-6. **Create Least-Privilege IAM Roles (Never Use Access Keys):**
-   - **Lambda Execution Role:** `AWSLambdaBasicExecutionRole` + `s3:GetObject`/`s3:HeadObject` on `uploads/*` + `dynamodb:GetItem/PutItem/UpdateItem/BatchWriteItem/Query/Scan` on the 4 tables + `sns:Publish` on the SNS topic + `sqs:SendMessage` on the DLQ.
-   - **EC2 Instance Profile Role:** `s3:PutObject`/`GetObject`/`HeadObject` on `uploads/*` + `dynamodb:GetItem/PutItem/UpdateItem/Query/Scan` on the 4 tables + `sns:Publish` (and `sqs:SendMessage` if using optional SQS).
-7. **Launch an Amazon EC2 Instance:**
-   - Amazon Linux 2023 or Ubuntu 22.04 LTS (`t3.micro` / `t2.micro`), attach the EC2 IAM Instance Profile Role.
-8. **Install Python Dependencies on EC2:**
-   ```bash
-   git clone <your-repo-url>
-   cd 1-way
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-9. **Configure Environment Variables on EC2:**
-   - Copy `.env.example` to `.env`, set `SYNCFLOW_MODE=AWS`, `SECRET_KEY` (strong random value), `AWS_REGION`, `S3_BUCKET_NAME`, `DYNAMODB_*`, `SNS_TOPIC_ARN`, `HOST=0.0.0.0`, `PORT=5000`.
-10. **Run `app_aws.py` with Gunicorn:**
-    ```bash
-    gunicorn --workers 2 --bind 0.0.0.0:5000 "app_aws:create_aws_app()"
-    ```
-11. **Configure Security Groups & HTTP/HTTPS Access:**
-    - Restrict SSH (`22`) to your IP only; allow HTTP (`80`) / HTTPS (`443`) via Nginx/ALB reverse proxy (or port `5000` during controlled testing).
-12. **Verify End-to-End in AWS:**
-    - Open the SyncFlow URL → upload `sample_data/customers.csv` → confirm `Upload & Sync` polls until Lambda finishes → verify records in **Synced Records** & DynamoDB → verify CloudWatch Logs → verify SNS email delivery → re-upload `customers.csv` to confirm zero duplicates.
+### A. Package Lambda Code (No Extra Pip Dependencies Needed)
+`aws.lambda.sync_handler` uses only Python 3.11 stdlib + `boto3` (included in the AWS Lambda Python 3.11 runtime).
+- Windows PowerShell: `.\aws\package_lambda.ps1` → outputs `dist\syncflow-lambda.zip`
+- Linux/macOS: `./aws/package_lambda.sh` → outputs `dist/syncflow-lambda.zip`
 
----
+Upload `dist/syncflow-lambda.zip` to a bootstrap S3 bucket (e.g. `s3://<artifact-bucket>/artifacts/syncflow-lambda.zip`).
 
-## 3. Deploying via CloudFormation (`template.yaml`)
-
-The template at [aws/infrastructure/template.yaml](file:///c:/Users/Srinivas/Desktop/1-way/aws/infrastructure/template.yaml) avoids circular dependencies between S3 and Lambda by pre-constructing the deterministic bucket ARN for IAM and Lambda permissions and setting `DependsOn: SyncLambdaS3Permission` on `UploadsBucket`.
-
+### B. Deploy Infrastructure via CloudFormation (Recommended)
 ```bash
 aws cloudformation deploy \
   --template-file aws/infrastructure/template.yaml \
@@ -81,5 +34,85 @@ aws cloudformation deploy \
     ProjectName=syncflow \
     CodeS3Bucket=<your-artifact-bucket> \
     CodeS3Key=artifacts/syncflow-lambda.zip \
-    NotificationEmail=<your-email@example.com>
+    NotificationEmail=<your-email@example.com> \
+    EnableSQSBuffer=false
 ```
+
+This creates:
+- **S3 Bucket:** `${ProjectName}-uploads-<account-id>-<region>` with `s3:ObjectCreated:*` (`prefix: uploads/`, `suffix: .csv`) triggering Lambda directly.
+- **DynamoDB Tables (`PAY_PER_REQUEST`):** `SyncFlowCustomers` (`customer_id`), `SyncFlowJobs` (`job_id`), `SyncFlowUploads` (`upload_id`), `SyncFlowRowResults` (`job_id`, `row_number`).
+- **Lambda Function:** `aws.lambda.sync_handler.lambda_handler` (Python 3.11, 120s timeout, CloudWatch LogGroup, DLQ `SyncDeadLetterQueue`).
+- **SNS Topic:** `${ProjectName}-notifications` (+ email subscription — **click "Confirm subscription" in your email inbox!**).
+- **IAM Roles:** `SyncLambdaRole` and `EC2AppRole` / `EC2InstanceProfile` (no access keys).
+
+### C. Read Exact Resource Names for EC2
+Run this to inspect the exact resource names generated by CloudFormation:
+```bash
+aws cloudformation describe-stacks \
+  --stack-name syncflow-stack \
+  --query "Stacks[0].Outputs[*].[OutputKey,OutputValue]" \
+  --output table
+```
+
+### D. Launch & Configure EC2 (Gunicorn Behind Nginx; Port 5000 Closed)
+1. Launch an Amazon Linux 2023 or Ubuntu 22.04 LTS EC2 instance (`t3.micro` / `t2.micro`) with the **`EC2InstanceProfile`** IAM role attached.
+2. **Security Group rules:**
+   - Allow inbound **HTTP (`80`)** and/or **HTTPS (`443`)** from your client/ALB CIDR.
+   - Allow inbound **SSH (`22`)** from your admin IP only.
+   - **Do NOT expose port `5000` publicly** — Gunicorn binds strictly to `127.0.0.1:5000` behind Nginx.
+3. Clone and install dependencies on EC2:
+   ```bash
+   git clone https://github.com/Nikhilll-dev-code/syncflow-aws.git
+   cd syncflow-aws
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+4. Create `.env` using the exact values from Step C:
+   ```ini
+   SYNCFLOW_MODE=AWS
+   APP_ENV=production
+   SECRET_KEY=<generate-a-strong-random-secret>
+   MAX_CONTENT_LENGTH=5242880
+   HOST=127.0.0.1
+   PORT=5000
+   AWS_REGION=ap-south-1
+   AWS_LOG_LEVEL=INFO
+   S3_BUCKET_NAME=<UploadsBucketName-from-stack-output>
+   S3_UPLOAD_PREFIX=uploads/
+   DYNAMODB_CUSTOMERS_TABLE=SyncFlowCustomers
+   DYNAMODB_JOBS_TABLE=SyncFlowJobs
+   DYNAMODB_UPLOADS_TABLE=SyncFlowUploads
+   DYNAMODB_ROW_RESULTS_TABLE=SyncFlowRowResults
+   SNS_TOPIC_ARN=<SNSTopicArn-from-stack-output>
+   SQS_QUEUE_URL=
+   ```
+5. Start Gunicorn bound to localhost (`127.0.0.1:5000`):
+   ```bash
+   gunicorn --workers 2 --bind 127.0.0.1:5000 "app_aws:create_aws_app()"
+   ```
+   *(For persistent background execution, run Gunicorn as a `systemd` service loading `.env` via `EnvironmentFile`.)*
+6. Configure **Nginx** (`/etc/nginx/conf.d/syncflow.conf`) as reverse proxy:
+   ```nginx
+   server {
+       listen 80;
+       server_name _;
+
+       client_max_body_size 10M;
+
+       location / {
+           proxy_pass http://127.0.0.1:5000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+   Enable and reload Nginx (`sudo nginx -t && sudo systemctl enable --now nginx`).
+
+### E. End-to-End Live Verification
+1. Open `http://<ec2-public-ip>/` and confirm the header shows **`AWS MODE`** and **`Destination: Amazon DynamoDB (AWS)`**.
+2. Upload `sample_data/customers.csv` → confirm upload returns immediately and polls until Lambda finishes (`5 inserted`).
+3. Verify records in **Synced Records**, CloudWatch Logs (`/aws/lambda/syncflow-processor`), and SNS email notification.
+4. Re-upload `sample_data/customers.csv` to verify `5 unchanged` and zero duplicates in `SyncFlowCustomers`.

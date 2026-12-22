@@ -6,9 +6,17 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover - optional in bare AWS Lambda runtime
+    load_dotenv = None
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+DEFAULT_CUSTOMERS_TABLE = "SyncFlowCustomers"
+DEFAULT_JOBS_TABLE = "SyncFlowJobs"
+DEFAULT_UPLOADS_TABLE = "SyncFlowUploads"
+DEFAULT_ROW_RESULTS_TABLE = "SyncFlowRowResults"
 
 
 @dataclass(frozen=True)
@@ -30,16 +38,17 @@ class AppConfig:
     s3_bucket_name: str = ""
     s3_upload_prefix: str = "uploads/"
     sqs_queue_url: str = ""
-    dynamodb_customers_table: str = ""
-    dynamodb_jobs_table: str = ""
-    dynamodb_uploads_table: str = ""
-    dynamodb_row_results_table: str = ""
+    dynamodb_customers_table: str = DEFAULT_CUSTOMERS_TABLE
+    dynamodb_jobs_table: str = DEFAULT_JOBS_TABLE
+    dynamodb_uploads_table: str = DEFAULT_UPLOADS_TABLE
+    dynamodb_row_results_table: str = DEFAULT_ROW_RESULTS_TABLE
     sns_topic_arn: str = ""
 
     @classmethod
     def from_env(cls, overrides: dict | None = None, default_mode: str = "LOCAL") -> "AppConfig":
         """Build configuration from environment and optional overrides."""
-        load_dotenv(PROJECT_ROOT / ".env")
+        if load_dotenv is not None:
+            load_dotenv(PROJECT_ROOT / ".env")
         overrides = overrides or {}
 
         app_env = str(overrides.get("APP_ENV", os.getenv("APP_ENV", "development")))
@@ -55,8 +64,7 @@ class AppConfig:
         max_len_raw = overrides.get(
             "MAX_CONTENT_LENGTH", os.getenv("MAX_CONTENT_LENGTH", "5242880")
         )
-        default_host = "0.0.0.0" if mode == "AWS" else "127.0.0.1"
-        host = str(overrides.get("HOST", os.getenv("HOST", default_host)))
+        host = str(overrides.get("HOST", os.getenv("HOST", "127.0.0.1")))
         port_raw = overrides.get("PORT", os.getenv("PORT", "5000"))
         testing = bool(overrides.get("TESTING", False))
 
@@ -83,25 +91,33 @@ class AppConfig:
             s3_upload_prefix=s3_upload_prefix,
             sqs_queue_url=str(overrides.get("SQS_QUEUE_URL", os.getenv("SQS_QUEUE_URL", ""))).strip(),
             dynamodb_customers_table=str(
-                overrides.get("DYNAMODB_CUSTOMERS_TABLE", os.getenv("DYNAMODB_CUSTOMERS_TABLE", ""))
-            ).strip(),
+                overrides.get(
+                    "DYNAMODB_CUSTOMERS_TABLE",
+                    os.getenv("DYNAMODB_CUSTOMERS_TABLE", DEFAULT_CUSTOMERS_TABLE),
+                )
+            ).strip()
+            or DEFAULT_CUSTOMERS_TABLE,
             dynamodb_jobs_table=str(
-                overrides.get("DYNAMODB_JOBS_TABLE", os.getenv("DYNAMODB_JOBS_TABLE", ""))
-            ).strip(),
+                overrides.get(
+                    "DYNAMODB_JOBS_TABLE",
+                    os.getenv("DYNAMODB_JOBS_TABLE", DEFAULT_JOBS_TABLE),
+                )
+            ).strip()
+            or DEFAULT_JOBS_TABLE,
             dynamodb_uploads_table=str(
                 overrides.get(
                     "DYNAMODB_UPLOADS_TABLE",
-                    os.getenv("DYNAMODB_UPLOADS_TABLE", "SyncFlowUploads"),
+                    os.getenv("DYNAMODB_UPLOADS_TABLE", DEFAULT_UPLOADS_TABLE),
                 )
             ).strip()
-            or "SyncFlowUploads",
+            or DEFAULT_UPLOADS_TABLE,
             dynamodb_row_results_table=str(
                 overrides.get(
                     "DYNAMODB_ROW_RESULTS_TABLE",
-                    os.getenv("DYNAMODB_ROW_RESULTS_TABLE", "SyncFlowRowResults"),
+                    os.getenv("DYNAMODB_ROW_RESULTS_TABLE", DEFAULT_ROW_RESULTS_TABLE),
                 )
             ).strip()
-            or "SyncFlowRowResults",
+            or DEFAULT_ROW_RESULTS_TABLE,
             sns_topic_arn=str(overrides.get("SNS_TOPIC_ARN", os.getenv("SNS_TOPIC_ARN", ""))).strip(),
         )
 
