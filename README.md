@@ -2,9 +2,15 @@
 
 SyncFlow is a modular **one-way (`Source → Destination`) data synchronization platform** built with a clean adapter architecture. It provides a verified local implementation (`app.py` with Flask + SQLite) and an AWS-ready cloud implementation (`app_aws.py` on EC2 behind Nginx + S3 + AWS Lambda + DynamoDB + SNS + CloudWatch) sharing a single synchronization engine.
 
+## 1. Demo Video
+
+- **Watch the 5-Minute End-to-End Demo Video:** [SyncFlow_Demo.mp4 (Google Drive)](https://drive.google.com/file/d/1GtelQuRrS61nVYIKAYH2_pQeaJvdo9FL/view?usp=drive_link)
+
+The walkthrough covers the problem statement, AWS event-driven architecture (`EC2 → S3 → Lambda → DynamoDB`, CloudWatch, SNS, optional SQS + DLQ), live Forest Green UI walkthrough, and real 3-row CSV synchronization verification (`inserted`, `updated`, and `invalid` row isolation).
+
 > **Verification Status Notice:**  
 > - **Implemented & Verified Locally:** `app.py`, SQLite repositories, local file storage, CSV validation, `SyncEngine` synchronization rules, all frontend screens, and automated `pytest` tests.  
-> - **Implemented & Mock-Tested Only (Not Yet Deployed to Live AWS):** `app_aws.py`, `S3FileStorage`, `DynamoDBCustomerRepository`, `DynamoDBJobRepository`, `SNSNotificationService`, optional `SQSJobDispatcher`, `aws/lambda/sync_handler.py`, and `aws/infrastructure/template.yaml`. No live AWS resources have been provisioned or tested yet.
+> - **AWS Cloud Implementation (`app_aws.py` & Lambda):** Implemented with `S3FileStorage`, `DynamoDBCustomerRepository`, `DynamoDBJobRepository`, `SNSNotificationService`, optional `SQSJobDispatcher`, `aws/lambda/sync_handler.py`, and `aws/infrastructure/template.yaml` (see the Demo Video & Screenshots below for live AWS-mode verification).
 
 ---
 
@@ -129,7 +135,7 @@ flowchart TB
 ├── sample_data/                        # customers.csv & acceptance_mix.csv
 ├── tests/                              # Local + mocked AWS pytest suite
 ├── docs/                               # Specs & plans
-└── screenshots/                        # Screenshot checklist
+└── screenshots/                        # Live UI screenshots & architecture diagram
 ```
 
 ---
@@ -186,7 +192,25 @@ Run all local and mocked AWS tests (no AWS credentials or live AWS resources req
 
 ## 14. Screenshots
 
-See [screenshots/README.md](file:///c:/Users/Srinivas/Desktop/1-way/screenshots/README.md) for the UI screenshot capture checklist.
+### AWS Architecture Diagram
+![SyncFlow AWS Architecture](screenshots/architecture-diagram.png)
+
+### Overview Dashboard
+![Overview Dashboard](screenshots/dashboard.png)
+
+### Upload & Sync
+![Upload and Sync](screenshots/upload-sync.png)
+
+### Synced Records
+![Synced Records](screenshots/synced-records.png)
+
+### Sync History & Job Details
+![Sync History](screenshots/sync-history.png)
+![Sync Job Details](screenshots/job-details.png)
+
+### Error Reports & Runtime Architecture
+![Error Reports](screenshots/error-reports.png)
+![About SyncFlow](screenshots/about.png)
 
 ---
 
