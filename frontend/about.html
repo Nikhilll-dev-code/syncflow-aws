@@ -8,7 +8,17 @@
   </head>
   <body>
     <header class="mobile-topbar">
-      <span class="brand-name">SyncFlow</span>
+      <div class="mobile-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 1l4 4-4 4" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <path d="M7 23l-4-4 4-4" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+        </span>
+        <span class="brand-name">SyncFlow</span>
+      </div>
       <button
         id="mobile-menu-toggle"
         class="menu-toggle"
@@ -23,24 +33,65 @@
     <div class="app-shell">
       <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
         <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 1l4 4-4 4" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <path d="M7 23l-4-4 4-4" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+          </span>
           <div>
             <span class="brand-name">SyncFlow</span>
-            <span class="brand-sub">One-Way Data Pipeline</span>
+            <span class="brand-sub">Cloud Sync Console</span>
           </div>
         </div>
+
+        <div class="nav-section-label">Workspace</div>
         <nav>
           <ul class="nav-links">
-            <li><a href="/" data-nav="overview">Overview</a></li>
-            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
-            <li><a href="/records" data-nav="records">Synced Records</a></li>
-            <li><a href="/history" data-nav="history">Sync History</a></li>
-            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
-            <li><a href="/about" data-nav="about">About</a></li>
+            <li>
+              <a href="/" data-nav="overview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>
+                <span>Overview</span>
+              </a>
+            </li>
+            <li>
+              <a href="/upload" data-nav="upload">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                <span>Upload &amp; Sync</span>
+              </a>
+            </li>
+            <li>
+              <a href="/records" data-nav="records">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+                <span>Synced Records</span>
+              </a>
+            </li>
+            <li>
+              <a href="/history" data-nav="history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                <span>Sync History</span>
+              </a>
+            </li>
+            <li>
+              <a href="/errors" data-nav="errors">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+                <span>Error Reports</span>
+              </a>
+            </li>
+            <li>
+              <a href="/about" data-nav="about">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+                <span>About</span>
+              </a>
+            </li>
           </ul>
         </nav>
+
         <div class="sidebar-footer">
-          <div>Destination: SQLite (Local)</div>
-          <div>Source → Destination Only</div>
+          <div id="sidebar-destination-label" class="sidebar-footer-title">Destination: SQLite (Local)</div>
+          <div>One-Way Pipeline (Source → Dest)</div>
         </div>
       </aside>
 
@@ -49,7 +100,7 @@
           <div>
             <h1 class="page-title">About SyncFlow</h1>
             <p class="page-subtitle">
-              Architecture overview, synchronization guarantees, and planned cloud scaling path.
+              Architecture overview, synchronization guarantees, and adapter design.
             </p>
           </div>
           <div class="header-status">
@@ -68,60 +119,58 @@
             pipeline. Uploaded CSV files act as the authoritative source of truth. Destination
             records are read-only and never synced back to source files.
           </p>
-          <ul style="color: var(--text-secondary); padding-left: 20px">
+          <ul class="info-list">
             <li><strong>Idempotent Upserts:</strong> Records are keyed by <code>customer_id</code>.</li>
             <li><strong>Freshness Protection:</strong> Incoming records older than destination timestamps are marked <em>stale</em> and never overwrite newer data.</li>
             <li><strong>Conflict Detection:</strong> Matching timestamps with differing field values are flagged as <em>invalid</em> rather than silently overwriting data.</li>
-            <li><strong>Fault Isolation:</strong> Invalid rows are logged individually while valid rows in the same file proceed safely.</li>
+            <li><strong>Fault Isolation:</strong> Record-level validation errors (<em>invalid</em>) and per-row storage errors (<em>failed</em>) are isolated individually while valid rows proceed; file-level header errors fail the job cleanly.</li>
           </ul>
         </section>
 
         <section class="card">
-          <h2 class="card-title">Current Mode &amp; Adapter Architecture</h2>
-          <p style="color: var(--text-secondary)">
-            The application is currently running in <strong>LOCAL MODE</strong> with no AWS
-            connections or cloud credentials. All business rules live inside a storage-agnostic
-            service layer backed by clean adapter boundaries:
+          <h2 class="card-title">Runtime Mode &amp; Adapter Architecture</h2>
+          <p id="about-mode-summary" style="color: var(--text-secondary)">
+            All synchronization rules live inside the shared <code>SyncEngine</code> backed by clean adapter boundaries:
           </p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Boundary</th>
-                  <th>Current Local Adapter</th>
-                  <th>Future AWS Target</th>
+                  <th>Local Mode (app.py)</th>
+                  <th>AWS Cloud Mode (app_aws.py + Lambda)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>Source File Storage</td>
                   <td>Local filesystem (<code>instance/uploads/</code>)</td>
-                  <td>Amazon S3</td>
+                  <td>Amazon S3 (<code>uploads/YYYY/MM/DD/&lt;job_id&gt;.csv</code>)</td>
                 </tr>
                 <tr>
                   <td>Destination Repository</td>
                   <td>SQLite (<code>instance/syncflow.db</code>)</td>
-                  <td>Amazon DynamoDB</td>
+                  <td>Amazon DynamoDB (<code>SyncFlowCustomers</code>, <code>SyncFlowJobs</code>)</td>
                 </tr>
                 <tr>
                   <td>Job Dispatch &amp; Worker</td>
                   <td>Flask inline local dispatcher</td>
-                  <td>S3 Event → SQS → AWS Lambda</td>
+                  <td>S3 ObjectCreated → AWS Lambda (optional SQS + DLQ)</td>
                 </tr>
                 <tr>
                   <td>Operational Logging</td>
                   <td>Python rotating file logger (<code>logs/syncflow.log</code>)</td>
-                  <td>Amazon CloudWatch</td>
+                  <td>Amazon CloudWatch Logs</td>
                 </tr>
                 <tr>
                   <td>Notifications</td>
                   <td>Local structured log notification</td>
-                  <td>Amazon SNS</td>
+                  <td>Amazon SNS topic notifications</td>
                 </tr>
                 <tr>
                   <td>Hosting &amp; Access</td>
                   <td>Localhost Flask server</td>
-                  <td>Amazon EC2 + IAM least-privilege roles</td>
+                  <td>Amazon EC2 (Nginx + Gunicorn) + IAM Roles</td>
                 </tr>
               </tbody>
             </table>

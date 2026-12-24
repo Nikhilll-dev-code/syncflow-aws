@@ -8,7 +8,17 @@
   </head>
   <body>
     <header class="mobile-topbar">
-      <span class="brand-name">SyncFlow</span>
+      <div class="mobile-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 1l4 4-4 4" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <path d="M7 23l-4-4 4-4" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+        </span>
+        <span class="brand-name">SyncFlow</span>
+      </div>
       <button
         id="mobile-menu-toggle"
         class="menu-toggle"
@@ -23,24 +33,65 @@
     <div class="app-shell">
       <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
         <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 1l4 4-4 4" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <path d="M7 23l-4-4 4-4" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+          </span>
           <div>
             <span class="brand-name">SyncFlow</span>
-            <span class="brand-sub">One-Way Data Pipeline</span>
+            <span class="brand-sub">Cloud Sync Console</span>
           </div>
         </div>
+
+        <div class="nav-section-label">Workspace</div>
         <nav>
           <ul class="nav-links">
-            <li><a href="/" data-nav="overview">Overview</a></li>
-            <li><a href="/upload" data-nav="upload">Upload &amp; Sync</a></li>
-            <li><a href="/records" data-nav="records">Synced Records</a></li>
-            <li><a href="/history" data-nav="history">Sync History</a></li>
-            <li><a href="/errors" data-nav="errors">Error Reports</a></li>
-            <li><a href="/about" data-nav="about">About</a></li>
+            <li>
+              <a href="/" data-nav="overview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>
+                <span>Overview</span>
+              </a>
+            </li>
+            <li>
+              <a href="/upload" data-nav="upload">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                <span>Upload &amp; Sync</span>
+              </a>
+            </li>
+            <li>
+              <a href="/records" data-nav="records">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+                <span>Synced Records</span>
+              </a>
+            </li>
+            <li>
+              <a href="/history" data-nav="history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                <span>Sync History</span>
+              </a>
+            </li>
+            <li>
+              <a href="/errors" data-nav="errors">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+                <span>Error Reports</span>
+              </a>
+            </li>
+            <li>
+              <a href="/about" data-nav="about">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+                <span>About</span>
+              </a>
+            </li>
           </ul>
         </nav>
+
         <div class="sidebar-footer">
-          <div>Destination: SQLite (Local)</div>
-          <div>Source → Destination Only</div>
+          <div id="sidebar-destination-label" class="sidebar-footer-title">Destination: SQLite (Local)</div>
+          <div>One-Way Pipeline (Source → Dest)</div>
         </div>
       </aside>
 
@@ -49,7 +100,7 @@
           <div>
             <h1 class="page-title">Overview</h1>
             <p class="page-subtitle">
-              Real-time local synchronization metrics and recent pipeline runs.
+              Real-time synchronization metrics, recent jobs, and destination activity.
             </p>
           </div>
           <div class="header-status">
@@ -65,34 +116,57 @@
 
         <section class="stats-grid" aria-label="Summary metrics">
           <div class="stat-card">
-            <div class="stat-label">Destination Records</div>
+            <div class="stat-card-top">
+              <span class="stat-label">Destination Records</span>
+              <span class="stat-icon stat-icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+              </span>
+            </div>
             <div class="stat-value" id="stat-customers">—</div>
             <div class="stat-sub">Unique customer IDs stored</div>
           </div>
+
           <div class="stat-card">
-            <div class="stat-label">Total Sync Jobs</div>
+            <div class="stat-card-top">
+              <span class="stat-label">Total Sync Jobs</span>
+              <span class="stat-icon stat-icon-teal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+              </span>
+            </div>
             <div class="stat-value" id="stat-total-jobs">—</div>
             <div class="stat-sub" id="stat-rows-summary">Loading activity...</div>
           </div>
+
           <div class="stat-card">
-            <div class="stat-label">Successful Jobs</div>
+            <div class="stat-card-top">
+              <span class="stat-label">Successful Jobs</span>
+              <span class="stat-icon stat-icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+              </span>
+            </div>
             <div class="stat-value" id="stat-completed-jobs">—</div>
-            <div class="stat-sub">Completed without errors</div>
+            <div class="stat-sub">Completed with zero errors</div>
           </div>
+
           <div class="stat-card">
-            <div class="stat-label">Jobs With Errors</div>
+            <div class="stat-card-top">
+              <span class="stat-label">Jobs With Row Errors</span>
+              <span class="stat-icon stat-icon-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+              </span>
+            </div>
             <div class="stat-value" id="stat-error-jobs">—</div>
-            <div class="stat-sub" id="stat-failed-jobs-sub">0 failed jobs</div>
+            <div class="stat-sub" id="stat-failed-jobs-sub">0 job-level failure(s)</div>
           </div>
         </section>
 
-        <section id="latest-sync-card" class="card hidden" aria-label="Latest synchronization status">
-          <div class="card-header" style="margin-bottom: 8px">
+        <section id="latest-sync-card" class="card card-highlight hidden" aria-label="Latest synchronization status">
+          <div class="card-header" style="margin-bottom: 0">
             <div>
               <h2 class="card-title">Latest Synchronization Status</h2>
-              <div id="latest-sync-meta" style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 4px"></div>
+              <div id="latest-sync-meta" style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 5px"></div>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
               <span id="latest-sync-badge"></span>
               <a id="latest-sync-link" href="/history" class="btn btn-secondary btn-sm">Inspect Job</a>
             </div>
@@ -101,7 +175,10 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title">Recent Sync Jobs</h2>
+            <div>
+              <h2 class="card-title">Recent Sync Jobs</h2>
+              <p class="card-subtitle">Latest pipeline runs and row-level outcome summaries.</p>
+            </div>
             <a href="/upload" class="btn btn-primary btn-sm">Upload CSV</a>
           </div>
 
@@ -137,7 +214,10 @@
 
         <section class="card">
           <div class="card-header">
-            <h2 class="card-title">Recently Synchronized Records</h2>
+            <div>
+              <h2 class="card-title">Recently Synchronized Records</h2>
+              <p class="card-subtitle">Most recently inserted or updated customer records.</p>
+            </div>
             <a href="/records" class="btn btn-secondary btn-sm">View All Records</a>
           </div>
 

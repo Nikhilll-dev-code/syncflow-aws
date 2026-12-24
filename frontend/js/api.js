@@ -41,15 +41,16 @@ export function initShell(activeNavKey) {
     }
   });
 
-  checkSystemHealth();
+  return checkSystemHealth();
 }
 
 async function checkSystemHealth() {
   const healthText = document.getElementById("health-status-text");
   const healthDot = document.getElementById("health-status-dot");
   const modeBadge = document.getElementById("mode-badge-text");
-  const sidebarFooterFirst = document.querySelector(".sidebar-footer div:first-child");
-  if (!healthText || !healthDot) return;
+  const sidebarFooterDest = document.getElementById("sidebar-destination-label") ||
+    document.querySelector(".sidebar-footer div:first-child");
+  if (!healthText || !healthDot) return null;
 
   try {
     const data = await apiRequest("/api/health");
@@ -58,15 +59,18 @@ async function checkSystemHealth() {
     healthText.textContent = "API Online";
     if (modeBadge && data.mode) {
       modeBadge.textContent = `${data.mode} MODE`;
+      modeBadge.classList.toggle("mode-aws", data.mode === "AWS");
     }
-    if (sidebarFooterFirst && data.mode) {
-      sidebarFooterFirst.textContent =
+    if (sidebarFooterDest && data.mode) {
+      sidebarFooterDest.textContent =
         data.mode === "AWS" ? "Destination: Amazon DynamoDB (AWS)" : "Destination: SQLite (Local)";
     }
+    return data;
   } catch (_err) {
     healthDot.classList.remove("ok");
     healthDot.classList.add("err");
     healthText.textContent = "API Offline";
+    return null;
   }
 }
 
